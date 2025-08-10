@@ -9,6 +9,14 @@
 (define-constant ERR_NOT_MEMBER (err u107))
 (define-constant ERR_ALREADY_MEMBER (err u108))
 
+(define-constant ERR_WALLET_PAUSED (err u109))
+(define-constant ERR_ALREADY_PAUSED (err u110))
+(define-constant ERR_NOT_PAUSED (err u111))
+
+(define-data-var wallet-paused bool false)
+(define-data-var pause-counter uint u0)
+(define-data-var unpause-counter uint u0)
+
 (define-data-var approval-threshold uint u2)
 (define-data-var proposal-counter uint u0)
 
@@ -202,4 +210,75 @@
 
 (define-read-only (get-total-members)
   (get-member-count)
+)
+
+
+(define-map pause-votes
+  {pause-id: uint, voter: principal}
+  bool
+)
+
+(define-map unpause-votes
+  {unpause-id: uint, voter: principal}
+  bool
+)
+
+(define-map pause-vote-counts uint uint)
+(define-map unpause-vote-counts uint uint)
+
+(define-private (get-pause-vote-count (pause-id uint))
+  (default-to u0 (map-get? pause-vote-counts pause-id))
+)
+
+(define-private (get-unpause-vote-count (unpause-id uint))
+  (default-to u0 (map-get? unpause-vote-counts unpause-id))
+)
+
+(define-private (has-voted-pause (pause-id uint) (voter principal))
+  (default-to false (map-get? pause-votes {pause-id: pause-id, voter: voter}))
+)
+
+(define-private (has-voted-unpause (unpause-id uint) (voter principal))
+  (default-to false (map-get? unpause-votes {unpause-id: unpause-id, voter: voter}))
+)
+
+(define-public (emergency-pause)
+  (begin
+    (asserts! (is-member tx-sender) ERR_UNAUTHORIZED)
+    (asserts! (not (var-get wallet-paused)) ERR_ALREADY_PAUSED)
+    (var-set wallet-paused true)
+    (ok true)
+  )
+)
+
+(define-public (vote-unpause)
+  (let (
+    (current-unpause-id (var-get unpause-counter))
+    (majority-threshold (/ (+ (get-member-count) u1) u2))
+  )
+    (asserts! (is-member tx-sender) ERR_UNAUTHORIZED)
+    (asserts! (var-get wallet-paused) ERR_NOT_PAUSED)
+    (asserts! (not (has-voted-unpause current-unpause-id tx-sender)) ERR_ALREADY_APPROVED)
+    
+    (map-set unpause-votes {unpause-id: current-unpause-id, voter: tx-sender} true)
+    (let ((new-count (+ (get-unpause-vote-count current-unpause-id) u1)))
+      (map-set unpause-vote-counts current-unpause-id new-count)
+      (if (>= new-count majority-threshold)
+        (begin
+          (var-set wallet-paused false)
+          (var-set unpause-counter (+ current-unpause-id u1))
+          (ok true)
+        )
+        (ok false)
+      )
+    )
+  )
+)
+
+(define-read-only (is-wallet-paused)
+  (var-get wallet-paused)
+)
+
+(define-read-only (get-unpause-votes)
+  (get-unpause-vote-count (var-get unpause-counter))
 )
