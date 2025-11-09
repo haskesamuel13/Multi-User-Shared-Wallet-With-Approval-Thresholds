@@ -1,0 +1,36 @@
+[project]
+name = 'Multi-User-Shared-Wallet-With-Approval-Thresholds'
+description = ''
+authors = []
+telemetry = true
+cache_dir = '.\.cache'
+requirements = []
+[contracts.Multi-User-Shared-Wallet]
+path = 'contracts/Multi-User-Shared-Wallet.clar'
+clarity_version = 3
+epoch = 3.1
+
+[contracts.transaction-history-feature]
+path = 'contracts/transaction-history-feature.clar'
+clarity_version = 3
+epoch = 3.1
+[contracts.delegation-feature]
+path = 'contracts/delegation-feature.clar'
+clarity_version = 3
+epoch = 3.1
+[contracts.spending-limits]
+path = 'contracts/spending-limits.clar'
+clarity_version = 3
+epoch = 3.1
+[repl.analysis]
+passes = ['check_checker']
+
+[repl.analysis.check_checker]
+strict = false
+trusted_sender = false
+trusted_caller = false
+callee_filter = false
+
+[repl.remote_data]
+enabled = false
+api_url = 'https://api.hiro.so'
